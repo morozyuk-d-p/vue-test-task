@@ -33,7 +33,7 @@
             <template v-for="(user, index) of users" :key="index">
               <tr>
                 <th scope="row">
-                  <input type="text" class="form-control" v-model="user.labels">
+                  <input type="text" class="form-control" v-model="user.labels" @blur="validateAndSaveAccount(index)">
                 </th>
                 <td>
                   <select class="form-select" v-model="user.type">
@@ -58,7 +58,7 @@
                   </td>
                 </template>
                 <td>
-                  <button class="btn btn-danger p-0" @click="accountsStore.deleteAccount(index)">
+                  <button class="btn btn-danger p-0" @click="deleteAccount(index)">
                     <i class="bi bi-trash-fill"></i>
                   </button>
                 </td>
@@ -73,10 +73,12 @@
 
 <script setup lang="ts">
 import { createPinia } from 'pinia';
+import piniaPluginPersistedstate from 'pinia-plugin-persistedstate';
 
 import { useAccountsStore } from '@/../stores/accounts.store';
 
 const pinia = createPinia();
+pinia.use(piniaPluginPersistedstate)
 
 useNuxtApp().vueApp.use(pinia);
 
@@ -92,6 +94,10 @@ const users: Ref<{
 }[]> = ref([]);
 
 onMounted(() => {
+  loadAccounts();
+});
+
+function loadAccounts() {
   users.value = [];
   accountsStore.getAccounts.forEach(account => {
     users.value.push({
@@ -103,7 +109,7 @@ onMounted(() => {
       passwordInvalidFlag: false
     });
   });
-});
+} 
 
 function addAccount() {
   users.value.push({
@@ -126,10 +132,15 @@ function validateAndSaveAccount(index: number) {
   if (user.type === 'local') {
     if (!user.username) {
       user.usernameInvalidFlag = true;
-      return;
+    } else {
+      user.usernameInvalidFlag = false;
     }
     if (!user.password) {
       user.passwordInvalidFlag = true;
+    } else {
+      user.passwordInvalidFlag = false;
+    }
+    if (user.usernameInvalidFlag || user.passwordInvalidFlag) {
       return;
     }
   }
@@ -137,10 +148,9 @@ function validateAndSaveAccount(index: number) {
   if (user.type === 'ldap' && !user.username) {
     user.usernameInvalidFlag = true;
     return;
+  } else {
+    user.usernameInvalidFlag = false;
   }
-
-  user.usernameInvalidFlag = false;
-  user.passwordInvalidFlag = false;
 
   accountsStore.updateAccount(index, {
     labels: user.labels,
@@ -148,6 +158,12 @@ function validateAndSaveAccount(index: number) {
     username: user.username,
     password: user.password
   });
+}
+
+function deleteAccount(index: number) {
+  accountsStore.deleteAccount(index);
+  // update local users array after deletion
+  loadAccounts();
 }
 </script>
 

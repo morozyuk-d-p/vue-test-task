@@ -9,7 +9,7 @@ export const useAccountsStore = defineStore('accounts', {
                         text: "superuser",
                     },
                     {
-                        text: "locked",
+                        text: "staff",
                     }
                 ],
                 type: "local",
@@ -66,10 +66,15 @@ export const useAccountsStore = defineStore('accounts', {
                 accountToUpdate.type = updatedAccount.type;
                 accountToUpdate.username = updatedAccount.username;
                 accountToUpdate.password = updatedAccount.password;
+            } else {
+                console.warn(`Account at index ${index} not found.`);
+                // create new account if index is out of bounds
+                this.addAccount(updatedAccount);
             }
         },
         deleteAccount(index: number) {
             this.accounts.splice(index, 1);
         }
     },
+    persist: true
 })
